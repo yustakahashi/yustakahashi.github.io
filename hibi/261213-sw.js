@@ -1,4 +1,4 @@
-const version='hibi-life261213-90061c03-42d5-4648-8792-21bda1c2a3e3',base=self.registration.scope
+const version='hibi-life261213-df24a07e-79a1-4a07-8d3e-fb9b43c4a9da',base=self.registration.scope
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll([base,base+'index.html',base+'261213-icon.png',base+'261213-hibi.webmanifest']))))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const n of await caches.keys())if(n.startsWith('hibi-life261213-')&&n!==version)await caches.delete(n);await self.clients.claim()})()))
 self.addEventListener('fetch',e=>{
