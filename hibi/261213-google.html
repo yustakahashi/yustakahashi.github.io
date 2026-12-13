@@ -1,0 +1,32 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><title>Google カレンダーの読込</title><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:12% auto;padding:20px;max-width:360px;color:#21483e;font-family:sans-serif;line-height:1.7}button{background:#215e50;color:white;border:0;border-radius:12px;padding:14px;font-size:16px}button:disabled{opacity:.5}</style><h2>Google カレンダー</h2><p id="msg">メインのカレンダーから、時間指定のある予定だけを読み込みます。書き込みは行いません。</p><button disabled id="allow">Google で予定の読み取りを許可</button>
+<script>
+const btn=document.getElementById('allow'),msg=document.getElementById('msg'),originHere=location.origin
+let config
+function init(){
+ if(!config||!window.google)return
+ btn.disabled=false
+ btn.onclick=()=>{
+ const client=google.accounts.oauth2.initTokenClient({client_id:config.client,scope:'https://www.googleapis.com/auth/calendar.events.readonly',include_granted_scopes:false,
+ callback:async res=>{
+ if(res.error||!res.access_token){msg.textContent='許可を確認できませんでした。';return}
+ try{
+ btn.disabled=true
+ let token='',items=[]
+ do{
+ const q=new URLSearchParams({timeMin:config.a,timeMax:config.b,singleEvents:'true',maxResults:'1000',orderBy:'startTime',timeZone:'Asia/Tokyo',fields:'nextPageToken,items(id,summary,start,end,status)'})
+ if(token)q.set('pageToken',token)
+ const r=await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?'+q,{headers:{Authorization:'Bearer '+res.access_token}})
+ if(!r.ok)throw Error()
+ const data=await r.json();items.push(...(data.items||[]).filter(x=>x.start?.dateTime&&x.status!=='cancelled'))
+ if(items.length>3000)throw Error()
+ token=data.nextPageToken
+ }while(token)
+ window.opener.postMessage({type:'hibi-events',items},originHere);window.close()
+ }catch{msg.textContent='読み込めませんでした。APIの有効化や、対象期間をご確認ください。';btn.disabled=false}
+ },error_callback:()=>{msg.textContent='認証を完了できませんでした。ポップアップの許可をご確認ください。'}})
+ client.requestAccessToken()
+ }
+}
+window.onmessage=e=>{if(e.origin!==originHere||e.source!==window.opener||e.data.type!=='hibi-config')return;config=e.data;init()}
+window.opener?.postMessage({type:'hibi-ready'},originHere)
+</script><script async src="https://accounts.google.com/gsi/client" onload="init()" onerror="msg.textContent='インターネット接続をご確認ください。'"></script></html>
